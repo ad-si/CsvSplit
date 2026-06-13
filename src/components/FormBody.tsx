@@ -1,4 +1,22 @@
-import React from "react"
+import type { Dispatch, FormEvent, SetStateAction } from "react"
+import type { DropzoneState } from "react-dropzone"
+
+interface FormBodyProps {
+  linesPerFile: number
+  setLinesPerFile: Dispatch<SetStateAction<number>>
+  resetState: () => void
+  CSVHasHeaders: boolean
+  setCSVHasHeaders: Dispatch<SetStateAction<boolean>>
+  csvFileName: string
+  getRootProps: DropzoneState["getRootProps"]
+  getInputProps: DropzoneState["getInputProps"]
+  isDragActive: boolean
+  hasValidCSV: boolean
+  loadedCSVLines: number
+  numberFiles: number
+  CSVHeaders: string[]
+  generateCSVArchive: (ev: FormEvent<HTMLFormElement>) => void
+}
 
 export default function FormBody({
   linesPerFile,
@@ -15,7 +33,7 @@ export default function FormBody({
   numberFiles,
   CSVHeaders,
   generateCSVArchive,
-}) {
+}: FormBodyProps) {
   return (
     <div className="mt-5 md:mt-0 md:col-span-2">
       <form
@@ -31,15 +49,15 @@ export default function FormBody({
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-6 w-6"
+              className="h-6 w-6"
               fill="none"
               viewBox="0 0 24 24"
               stroke="red"
             >
               <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
                 d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
@@ -48,7 +66,7 @@ export default function FormBody({
           <div className="grid grid-cols-3">
             <div className="col-span-3 sm:col-span-2">
               <label
-                htmlFor="company-website"
+                htmlFor="linesPerFile"
                 className="block text-sm text-left font-medium text-gray-700"
               >
                 Maximum number of lines per CSV file chunk
@@ -61,7 +79,9 @@ export default function FormBody({
                   className="focus:ring-green-500 focus:border-green-500 flex-1 block w-full rounded sm:text-sm border-gray-300"
                   placeholder="Maximum number of lines per file"
                   value={linesPerFile}
-                  onInput={(ev) => setLinesPerFile(ev.target.value)}
+                  onInput={(ev) =>
+                    setLinesPerFile(Number(ev.currentTarget.value))
+                  }
                 />
               </div>
             </div>
@@ -121,9 +141,11 @@ export default function FormBody({
                 CSV input file
               </label>
               <div
-                className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md ${
-                  getRootProps().isDragActive ? "bg-gray-300" : ""
-                }`}
+                {...getRootProps({
+                  className: `mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md cursor-pointer ${
+                    isDragActive ? "bg-gray-300" : ""
+                  }`,
+                })}
               >
                 <div className="space-y-1 text-center">
                   <svg
@@ -134,9 +156,9 @@ export default function FormBody({
                     aria-hidden="true"
                   >
                     <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
                     />
                   </svg>
@@ -148,7 +170,6 @@ export default function FormBody({
                       <span>Choose a file</span>
                       <input
                         id="file-upload"
-                        name="file-upload"
                         type="file"
                         className="sr-only"
                         {...getInputProps()}

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useDropzone } from "react-dropzone"
 import Papa from "papaparse"
 import JSZip from "jszip"
@@ -6,8 +6,8 @@ import JSZip from "jszip"
 import FormHeader from "./FormHeader"
 import FormBody from "./FormBody"
 
-// let's not include the bulkiest grunt-y data in the React state tree
-window.__CSV_DATA = []
+// Keep the bulkiest grunt-y data out of the React state tree.
+let csvData: unknown[] = []
 
 const CSVInputForm = () => {
   const [linesPerFile, setLinesPerFile] = useState(1000)
@@ -15,16 +15,17 @@ const CSVInputForm = () => {
   const [loadedCSVLines, setLoadedCSVLines] = useState(-1)
   const [csvFileName, setCSVFileName] = useState("input.csv")
   const [CSVHasHeaders, setCSVHasHeaders] = useState(true)
-  const [CSVHeaders, setCSVHeaders] = useState([])
+  const [CSVHeaders, setCSVHeaders] = useState<string[]>([])
 
   const numberFiles = useMemo(
     () =>
-      parseInt(loadedCSVLines / linesPerFile) +
+      Math.floor(loadedCSVLines / linesPerFile) +
       (loadedCSVLines % linesPerFile > 0 ? 1 : 0),
-    [loadedCSVLines, linesPerFile]
+    [loadedCSVLines, linesPerFile],
   )
+
   const onDrop = useCallback(
-    (acceptedFiles) => {
+    (acceptedFiles: File[]) => {
       acceptedFiles.forEach((file) => {
         try {
           const reader = new FileReader()
@@ -34,8 +35,10 @@ const CSVInputForm = () => {
           reader.onerror = () => setHasValidCSV(false)
 
           reader.onload = () => {
-            // decode the file's Uint8Array as a UTF-8 string
-            const stringified = new TextDecoder("utf-8").decode(reader.result)
+            // decode the file's ArrayBuffer as a UTF-8 string
+            const stringified = new TextDecoder("utf-8").decode(
+              reader.result as ArrayBuffer,
+            )
 
             // try to parse it using the header config specified in-form
             const csvParseResult = Papa.parse(stringified, {
@@ -47,10 +50,10 @@ const CSVInputForm = () => {
             setHasValidCSV(true)
             setCSVFileName(file.name)
 
-            window.__CSV_DATA = [...csvParseResult.data]
+            csvData = [...csvParseResult.data]
 
             if (CSVHasHeaders) {
-              setCSVHeaders(csvParseResult.meta.fields)
+              setCSVHeaders(csvParseResult.meta.fields ?? [])
             }
           }
 
@@ -58,12 +61,11 @@ const CSVInputForm = () => {
           reader.readAsArrayBuffer(file)
         } catch (err) {
           setHasValidCSV(false)
-          console.log("Error.")
-          console.error(err)
+          console.error("Error.", err)
         }
       })
     },
-    [CSVHasHeaders]
+    [CSVHasHeaders],
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -71,23 +73,23 @@ const CSVInputForm = () => {
     multiple: false,
   })
 
-  const generateCSVArchive = async (ev) => {
+  const generateCSVArchive = async (ev: React.FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
 
     // pre-fill array of arrays for the CSVs we will generate
-    let files = [...new Array(numberFiles)].map((_) => [])
+    const files: unknown[][] = [...new Array(numberFiles)].map(() => [])
 
-    for (let i = 0; i < window.__CSV_DATA.length; i++) {
-      let fileIndex = ~~(i / linesPerFile)
+    for (let i = 0; i < csvData.length; i++) {
+      const fileIndex = ~~(i / linesPerFile)
 
-      files[fileIndex].push(window.__CSV_DATA[i])
+      files[fileIndex].push(csvData[i])
     }
 
     const zipArchive = new JSZip()
     for (let f = 0; f < files.length; f++) {
       zipArchive.file(
         `${csvFileName}-chunk-${f + 1}.csv`,
-        Papa.unparse(files[f])
+        Papa.unparse(files[f]),
       )
     }
 
@@ -95,21 +97,19 @@ const CSVInputForm = () => {
     // zip representation of the split CSV chunks; we'll insert into the DOM a
     // blob link to download it, trigger that download, and then remove the handle
     // used in the next event loop tick
-    zipArchive.generateAsync({ type: "blob" }).then((content) => {
-      const downloadLink = document.createElement("a")
+    const content = await zipArchive.generateAsync({ type: "blob" })
+    const downloadLink = document.createElement("a")
 
-      downloadLink.href = window.URL.createObjectURL(content)
-      downloadLink.download = `split-${csvFileName}.zip`
-      downloadLink.click()
+    downloadLink.href = window.URL.createObjectURL(content)
+    downloadLink.download = `split-${csvFileName}.zip`
+    downloadLink.click()
 
-      document.body.appendChild(downloadLink)
+    document.body.appendChild(downloadLink)
 
-      setTimeout(() => {
-        window.URL.revokeObjectURL(downloadLink.href)
-        document.body.removeChild(downloadLink)
-      }, 0)
-    })
-    return false
+    setTimeout(() => {
+      window.URL.revokeObjectURL(downloadLink.href)
+      document.body.removeChild(downloadLink)
+    }, 0)
   }
 
   const resetState = () => {

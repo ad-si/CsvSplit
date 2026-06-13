@@ -1,6 +1,4 @@
-import React from "react"
-
-export default function FormHeader({ reset }) {
+export default function FormHeader() {
   return (
     <div className="md:col-span-1">
       <h3 className="text-lg mb-2 font-medium leading-6 text-gray-900">
@@ -11,12 +9,12 @@ export default function FormHeader({ reset }) {
 
       <p className="mt-2 text-sm text-gray-500">
         This form will allow to you submit a single CSV file and split it into N
-        CSV files of your specified line limit
-        and retrieve them in a ZIP archive.
+        CSV files of your specified line limit and retrieve them in a ZIP
+        archive.
       </p>
       <p className="mt-2 mb-2 text-sm text-gray-500">
-        If headers are enabled,
-        each CSV file will preserve the original CSV's header.
+        If headers are enabled, each CSV file will preserve the original CSV's
+        header.
       </p>
 
       <hr />
